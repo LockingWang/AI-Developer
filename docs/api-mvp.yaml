@@ -1,0 +1,108 @@
+openapi: 3.1.0
+info:
+  title: AI Developer Platform MVP API
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+paths:
+  /webhooks/telegram:
+    post:
+      summary: Receive telegram update and create task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Accepted
+  /api/tasks:
+    post:
+      summary: Create a development task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, requirement_text, requester_id]
+              properties:
+                source:
+                  type: string
+                requirement_text:
+                  type: string
+                requester_id:
+                  type: string
+      responses:
+        "200":
+          description: Task created
+  /api/tasks/{taskId}:
+    get:
+      summary: Get task status
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task detail
+  /api/tasks/{taskId}/retry:
+    post:
+      summary: Retry failed task manually
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retry accepted
+  /api/deployments/{taskId}/callback:
+    post:
+      summary: Receive deployment callback from CI
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Callback accepted
+components:
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: true
+        data:
+          type: object
+        trace_id:
+          type: string
+        timestamp:
+          type: string
+    ErrorResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            detail:
+              nullable: true
+        trace_id:
+          type: string
+        timestamp:
+          type: string
