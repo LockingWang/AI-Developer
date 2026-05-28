@@ -4,14 +4,16 @@ import { createTelegramTaskNotifier } from "../../../agent-controller/src/servic
 import { createBuildValidator } from "../../../agent-controller/src/services/buildValidator.js";
 import { createGitManager } from "../../../agent-controller/src/services/gitManager.js";
 import { createDeployManager } from "../../../agent-controller/src/services/deployManager.js";
+import { createAiExecutor } from "../../../agent-controller/src/services/aiExecutor.js";
 
 function createDefaultProcessor() {
+  const aiExecutor = createAiExecutor();
   const buildValidator = createBuildValidator();
   const gitManager = createGitManager();
   const deployManager = createDeployManager();
 
   return createTaskProcessor({
-    runAiCoding: async () => ({ changed_files: [] }),
+    runAiCoding: async (task) => aiExecutor.execute(task),
     runBuildValidation: async (task) => buildValidator.validate(task),
     runGitPush: async (task) => gitManager.pushTaskChanges(task),
     runDeploy: async (task) => deployManager.trigger(task),

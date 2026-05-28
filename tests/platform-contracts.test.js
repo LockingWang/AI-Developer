@@ -21,6 +21,7 @@ import { createTaskExecutionRuntime } from "../backend/src/runtime/taskRuntime.j
 import { createBuildValidator } from "../agent-controller/src/services/buildValidator.js";
 import { createGitManager } from "../agent-controller/src/services/gitManager.js";
 import { createDeployManager } from "../agent-controller/src/services/deployManager.js";
+import { createAiExecutor } from "../agent-controller/src/services/aiExecutor.js";
 import {
   formatSuccessNotification,
   formatFailureNotification,
@@ -490,4 +491,63 @@ test("task processor marks deploy timeout as failed and notifies", async () => {
   const fetched = getTaskById(taskId);
   assert.equal(fetched.data.status, "failed");
   assert.equal(fetched.data.last_error_code, "DEPLOYMENT_FAILED");
+});
+
+test("ai executor writes runtime artifact by default", async () => {
+  const executor = createAiExecutor({ baseDir: process.cwd() });
+  const result = await executor.execute({
+    id: "task-ai-1",
+    source: "telegram",
+    requirement_text: "建立測試內容",
+    requester_id: "u-ai"
+  });
+  assert.equal(Array.isArray(result.changed_files), true);
+  assert.equal(result.changed_files.some((x) => x.includes("task-ai-1.md")), true);
+  assert.equal(result.changed_files.some((x) => x.includes("task-ai-1.prompt.md")), true);
+});
+
+test("ai executor runs AI_CODING_COMMAND with prompt file", async () => {
+  let receivedArgs = null;
+  process.env.AI_CODING_COMMAND = "fake-ai";
+  const executor = createAiExecutor({
+    baseDir: process.cwd(),
+    runCommand: async (command, args) => {
+      receivedArgs = { command, args };
+      return { exitCode: 0, stdout: "ok", stderr: "" };
+    }
+  });
+
+  const result = await executor.execute({
+    id: "task-ai-2",
+    source: "telegram",
+    requirement_text: "建立會員頁",
+    requester_id: "u-ai2"
+  });
+
+  assert.equal(receivedArgs.command, "fake-ai");
+  assert.equal(receivedArgs.args[0], "--task-file");
+  assert.equal(Array.isArray(result.changed_files), true);
+});
+
+test("ai executor returns clear error summary on command failure", async () => {
+  process.env.AI_CODING_COMMAND = "fake-ai-fail";
+  const executor = createAiExecutor({
+    baseDir: process.cwd(),
+    runCommand: async () => ({
+      exitCode: 1,
+      stdout: "",
+      stderr: "AI process crashed with code 13"
+    })
+  });
+
+  await assert.rejects(
+    () =>
+      executor.execute({
+        id: "task-ai-3",
+        source: "telegram",
+        requirement_text: "fail case",
+        requester_id: "u-ai3"
+      }),
+    /AI coding command failed/
+  );
 });
