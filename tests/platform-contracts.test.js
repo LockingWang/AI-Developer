@@ -352,6 +352,9 @@ test("git manager returns branch and commit after push sequence", async () => {
       if (args[0] === "rev-parse") {
         return { exitCode: 0, stdout: "deadbeef\n", stderr: "" };
       }
+      if (args[0] === "diff") {
+        return { exitCode: 0, stdout: "backend/src/index.js\n", stderr: "" };
+      }
       return { exitCode: 0, stdout: "", stderr: "" };
     }
   });
@@ -366,6 +369,55 @@ test("git manager returns branch and commit after push sequence", async () => {
   assert.equal(executed.includes("git push -u origin HEAD"), true);
   assert.equal(Array.isArray(result.commandResults), true);
   assert.equal(result.commandResults.some((r) => r.command === "git push -u origin HEAD"), true);
+});
+
+test("git manager returns noop when no staged changes", async () => {
+  const executed = [];
+  const gitManager = createGitManager({
+    runCommand: async (_command, args) => {
+      executed.push(`git ${args.join(" ")}`);
+      if (args[0] === "diff") {
+        return { exitCode: 0, stdout: "", stderr: "" };
+      }
+      return { exitCode: 0, stdout: "", stderr: "" };
+    }
+  });
+
+  const result = await gitManager.pushTaskChanges({
+    id: "task-noop",
+    requirement_text: "noop"
+  });
+
+  assert.equal(result.noop, true);
+  assert.equal(executed.includes("git commit -m feat: implement task task-noop"), false);
+  assert.equal(executed.includes("git push -u origin HEAD"), false);
+});
+
+test("task processor completes when git step is noop", async () => {
+  const created = postTask({
+    source: "telegram",
+    requirement_text: "noop case",
+    requester_id: "u-noop"
+  });
+  const taskId = created.data.task_id;
+  let notifyPayload = null;
+
+  const processor = createTaskProcessor({
+    runAiCoding: async () => ({}),
+    runBuildValidation: async () => ({ success: true }),
+    runGitPush: async () => ({ noop: true, commandResults: [] }),
+    runDeploy: async () => ({ ok: true, status: "success", url: "unused" }),
+    notify: async (_task, payload) => {
+      notifyPayload = payload;
+    }
+  });
+
+  const result = await processor.process(taskId);
+  assert.equal(result.ok, true);
+  assert.equal(notifyPayload.noop, true);
+
+  const fetched = getTaskById(taskId);
+  assert.equal(fetched.data.status, "completed");
 });
 
 test("deployment callback requires shared token", () => {

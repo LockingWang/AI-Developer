@@ -19,7 +19,7 @@ const TRANSITIONS = Object.freeze({
   [TaskStatus.AI_CODING]: [TaskStatus.BUILD_TESTING, TaskStatus.FAILED],
   [TaskStatus.BUILD_TESTING]: [TaskStatus.GIT_PUSHING, TaskStatus.AUTO_FIXING, TaskStatus.FAILED],
   [TaskStatus.AUTO_FIXING]: [TaskStatus.BUILD_TESTING, TaskStatus.FAILED],
-  [TaskStatus.GIT_PUSHING]: [TaskStatus.DEPLOYING, TaskStatus.FAILED],
+  [TaskStatus.GIT_PUSHING]: [TaskStatus.DEPLOYING, TaskStatus.NOTIFYING, TaskStatus.FAILED],
   [TaskStatus.DEPLOYING]: [TaskStatus.NOTIFYING, TaskStatus.FAILED],
   [TaskStatus.NOTIFYING]: [TaskStatus.COMPLETED, TaskStatus.FAILED],
   [TaskStatus.COMPLETED]: [],

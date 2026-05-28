@@ -22,6 +22,17 @@ export function createTelegramTaskNotifier({ sendMessage = sendTelegramMessage }
       return;
     }
 
+    if (payload?.noop) {
+      const text = [
+        "ℹ️ 任務完成（無需程式變更）",
+        "",
+        `任務編號：${task.id}`,
+        "結果：需求未產生可提交差異"
+      ].join("\n");
+      await sendMessage({ chatId, text });
+      return;
+    }
+
     const text = formatSuccessNotification({
       taskId: task.id,
       commitSha: task.commit_sha ?? "n/a",

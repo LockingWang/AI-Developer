@@ -33,6 +33,15 @@ export function createGitManager({ runCommand = defaultRunCommand } = {}) {
 
       await runGit(["checkout", "-b", branch], "git checkout");
       await runGit(["add", "."], "git add");
+      const stagedDiff = await runGit(["diff", "--cached", "--name-only"], "git diff");
+      if (!stagedDiff.stdout.trim()) {
+        return {
+          noop: true,
+          branch,
+          commit_sha: null,
+          commandResults
+        };
+      }
       await runGit(["commit", "-m", `feat: implement task ${task.id}`], "git commit");
       await runGit(["push", "-u", "origin", "HEAD"], "git push");
 

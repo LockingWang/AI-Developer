@@ -127,6 +127,16 @@ export function createTaskProcessor(deps) {
       task = mark(taskId, TaskStatus.BUILD_TESTING, TaskStatus.GIT_PUSHING);
       const gitResult = await runStage(taskId, TaskStatus.GIT_PUSHING, async () => runGitPush(task));
       appendCommandLogs(taskId, TaskStatus.GIT_PUSHING, gitResult);
+      if (gitResult.noop) {
+        task = mark(taskId, TaskStatus.GIT_PUSHING, TaskStatus.NOTIFYING);
+        await runStage(taskId, TaskStatus.NOTIFYING, async () =>
+          safeNotify(taskId, task, { ok: true, noop: true, message: "no code changes" }, notify)
+        );
+        task = mark(taskId, TaskStatus.NOTIFYING, TaskStatus.COMPLETED, {
+          completed_at: new Date().toISOString()
+        });
+        return { ok: true, task, noop: true };
+      }
       updateTask(taskId, { branch: gitResult.branch, commit_sha: gitResult.commit_sha });
 
       task = mark(taskId, TaskStatus.GIT_PUSHING, TaskStatus.DEPLOYING);
