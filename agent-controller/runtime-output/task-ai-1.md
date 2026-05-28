@@ -1,6 +1,4 @@
-# AI Task Output
+# AI Task Command Output
 
-Task ID: task-ai-1
-Source: telegram
-Requirement: 建立測試內容
-Requester: u-ai
+Generated C:\Projects\ai-developer\agent-controller\runtime-output\task-ai-1.md
+
